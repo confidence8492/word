@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Simple Word Processor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .menu-bar {
+      height: 2rem;
+      width: 100%;
+      background-color: #f3f4f6;
+      display: flex;
+      align-items: center;
+      padding: 0;
+      margin: 0;
+      box-sizing: border-box;
+    }
+    .menu-item {
+      position: relative;
+      padding: 0.2rem 0.4rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+      user-select: none;
+      margin-left: 0;
+    }
+    .menu-item:hover {
+      background-color: #e5e7eb;
+    }
+    .dropdown {
+      display: none;
+      position: absolute;
+      top: 1.2rem;
+      left: 0;
+      background-color: #fff;
+      border: 1px solid #d1d5db;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      z-index: 10;
+    }
+    .dropdown-item {
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+    }
+    .dropdown-item:hover {
+      background-color: #f3f4f6;
+    }
+    .editor-wrapper {
+      width: 100%;
+      height: calc(100vh - 5rem);
+      margin-top: 1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .editor-container {
+      width: min(90vw, (100vh - 5rem) * 3 / 4);
+      height: min((90vw * 4 / 3), (100vh - 5rem));
+      aspect-ratio: 3 / 4;
+      box-sizing: border-box;
+    }
+    #editor {
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      box-sizing: border-box;
+      padding: 1rem;
+    }
+    .status-bar {
+      height: 2rem;
+      width: 100%;
+      background-color: #f3f4f6;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding-right: 1rem;
+      box-sizing: border-box;
+    }
+    .status-button {
+      transition: background-color 0.2s;
+    }
+    .status-button.active {
+      background-color: #2563eb;
+    }
+    .editor-content {
+      background-color: white;
+      border: 1px solid #d1d5db;
+      border-radius: 0.5rem;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    }
+    .editor-content:focus {
+      outline: none;
+      border: 1px solid #d1d5db;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 font-sans">
+  <div class="menu-bar">
+    <div class="menu-item" id="file-menu">檔案</div>
+    <div class="dropdown" id="file-dropdown">
+      <div class="dropdown-item" onclick="newFile()">新增檔案</div>
+      <div class="dropdown-item" onclick="openFile()">開啟檔案</div>
+      <div class="dropdown-item" onclick="saveFile()">儲存檔案</div>
+    </div>
+  </div>
+  <div class="editor-wrapper">
+    <div class="editor-container" id="editor-container">
+      <div id="editor" contenteditable="true" class="editor-content"></div>
+    </div>
+  </div>
+  <div class="status-bar">
+    <button id="horizontal-btn" class="status-button px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 active">橫向</button>
+    <button id="vertical-btn" class="status-button px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 ml-2">縱向</button>
+  </div>
+
+  <script>
+    const editorContainer = document.getElementById('editor-container');
+    const horizontalBtn = document.getElementById('horizontal-btn');
+    const verticalBtn = document.getElementById('vertical-btn');
+    const fileMenu = document.getElementById('file-menu');
+    const fileDropdown = document.getElementById('file-dropdown');
+    let currentFilePath = null; // 記錄當前檔案路徑
+
+    function setOrientation(orientation) {
+      console.log('Setting orientation:', orientation);
+      if (orientation === 'horizontal') {
+        editorContainer.style.aspectRatio = '3 / 4';
+        editorContainer.style.width = 'min(90vw, (100vh - 5rem) * 3 / 4)';
+        editorContainer.style.height = 'min((90vw * 4 / 3), (100vh - 5rem))';
+        console.log('Applied aspect-ratio: 3 / 4');
+        horizontalBtn.classList.add('active');
+        verticalBtn.classList.remove('active');
+      } else {
+        editorContainer.style.aspectRatio = '4 / 3';
+        editorContainer.style.width = 'min(90vw, (100vh - 5rem) * 4 / 3)';
+        editorContainer.style.height = 'min((90vw * 3 / 4), (100vh - 5rem))';
+        console.log('Applied aspect-ratio: 4 / 3');
+        verticalBtn.classList.add('active');
+        horizontalBtn.classList.remove('active');
+      }
+      console.log('Container size:', {
+        width: editorContainer.offsetWidth,
+        height: editorContainer.offsetHeight
+      });
+      editorContainer.style.opacity = '0.999';
+      editorContainer.offsetHeight;
+      editorContainer.style.opacity = '1';
+      window.requestAnimationFrame(() => {
+        editorContainer.style.transform = 'scale(1.001)';
+        setTimeout(() => {
+          editorContainer.style.transform = 'scale(1)';
+        }, 0);
+      });
+    }
+
+    horizontalBtn.addEventListener('click', () => setOrientation('horizontal'));
+    verticalBtn.addEventListener('click', () => setOrientation('vertical'));
+
+    window.addEventListener('resize', () => {
+      setOrientation(horizontalBtn.classList.contains('active') ? 'horizontal' : 'vertical');
+    });
+
+    fileMenu.addEventListener('click', () => {
+      fileDropdown.style.display = fileDropdown.style.display === 'block' ? 'none' : 'block';
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!fileMenu.contains(e.target) && !fileDropdown.contains(e.target)) {
+        fileDropdown.style.display = 'none';
+      }
+    });
+
+    async function newFile() {
+      document.getElementById('editor').innerText = '';
+      currentFilePath = null; // 清空檔案路徑
+      fileDropdown.style.display = 'none';
+      console.log('New file created');
+    }
+
+    async function openFile() {
+      try {
+        const result = await window.electronAPI.openFile();
+        if (result.success) {
+          document.getElementById('editor').innerText = result.content;
+          currentFilePath = result.filePath; // 更新檔案路徑
+          console.log('File opened:', result.content);
+        } else {
+          console.log('Open file failed:', result.message);
+        }
+      } catch (error) {
+        console.log('Open file error:', error.message);
+      }
+      fileDropdown.style.display = 'none';
+    }
+
+    async function saveFile() {
+      try {
+        const content = document.getElementById('editor').innerText;
+        const result = await window.electronAPI.saveFile(content, currentFilePath);
+        if (result.success) {
+          currentFilePath = result.filePath; // 更新檔案路徑
+          console.log('File saved to:', result.filePath);
+        } else {
+          console.log('Save file failed:', result.message);
+        }
+      } catch (error) {
+        console.log('Save file error:', error.message);
+      }
+      fileDropdown.style.display = 'none';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveFile();
+      }
+    });
+
+    setOrientation('horizontal');
+  </script>
+</body>
+</html>
